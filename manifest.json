@@ -1,0 +1,12 @@
+{
+  "name": "Figma to After Effects",
+  "id": "figma-to-ae-mvp",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 14px; font-size: 12px; color: #111; background: #fff; }
+  h1 { font-size: 13px; margin: 0 0 12px 0; letter-spacing: -0.01em; }
+  .row { margin-bottom: 10px; }
+  .row.flex { display: flex; gap: 8px; }
+  .row.flex > div { flex: 1; }
+  label { display: block; margin-bottom: 4px; color: #666; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  input[type=text], input[type=number] { width: 100%; padding: 7px 9px; border: 1px solid #dcdcdc; border-radius: 5px; box-sizing: border-box; font-size: 12px; background: #fff; }
+  input:focus { outline: none; border-color: #18a0fb; }
+  button { background: #18a0fb; color: #fff; border: none; padding: 8px 14px; border-radius: 5px; font-size: 12px; cursor: pointer; font-weight: 500; }
+  button:hover { background: #0d8ee0; }
+  button.secondary { background: #eee; color: #111; margin-left: 6px; }
+  button.secondary:hover { background: #ddd; }
+  #status { margin-top: 10px; padding: 8px 10px; border-radius: 5px; font-size: 11px; white-space: pre-wrap; line-height: 1.4; }
+  .status-info { background: #f0f7ff; color: #0353a0; }
+  .status-error { background: #fff0f0; color: #a00303; }
+  .status-success { background: #f0ffe8; color: #207000; }
+  .hint { color: #888; font-size: 11px; margin-top: 10px; line-height: 1.5; }
+  .steps { background: #fafafa; padding: 10px 12px; border-radius: 5px; font-size: 11px; line-height: 1.5; color: #444; margin-top: 12px; border: 1px solid #f0f0f0; }
+  .steps strong { color: #111; }
+  .steps ol { margin: 4px 0 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Figma → After Effects</h1>
+
+<div class="row">
+  <label>Composition name</label>
+  <input type="text" id="compName" value="Figma Import" />
+</div>
+
+<div class="row flex">
+  <div>
+    <label>Frame rate</label>
+    <input type="number" id="fps" value="30" min="1" max="120" />
+  </div>
+  <div>
+    <label>Duration (s)</label>
+    <input type="number" id="duration" value="5" min="1" />
+  </div>
+  <div>
+    <label>Scale</label>
+    <select id="scale" style="width:100%;padding:7px 9px;border:1px solid #dcdcdc;border-radius:5px;font-size:12px;background:#fff;">
+      <option value="1">1x</option>
+      <option value="2" selected>2x</option>
+      <option value="3">3x</option>
+      <option value="4">4x</option>
+      <option value="8">8x</option>
+      <option value="16">16x</option>
+    </select>
+  </div>
+</div>
+
+<div class="row">
+  <button id="convert">Convert selection</button>
+  <button class="secondary" id="cancel">Close</button>
+</div>
+
+<div id="status" class="status-info">Select frames or shapes, then click Convert.</div>
+
+<div class="steps">
+<strong>In After Effects:</strong>
+<ol>
+  <li>File &rarr; Scripts &rarr; Run Script File...</li>
+  <li>Pick the downloaded .jsx</li>
+  <li>A new composition opens</li>
+</ol>
+</div>
+
+<div class="hint">
+<strong>Supported:</strong> frames, rectangles, ellipses, text, vector/pen paths, lines, stars, polygons, booleans, solid fills, strokes, drop shadows, layer blur, opacity, rotation, corner radius.<br><br>
+<strong>Not yet:</strong> gradients, images, auto layout, masks, blend modes.
+</div>
+
+<script>
+const statusEl = document.getElementById('status');
+
+function setStatus(text, kind) {
+  statusEl.textContent = text;
+  statusEl.className = 'status-' + (kind || 'info');
+}
+
+document.getElementById('convert').onclick = () => {
+  setStatus('Reading selection...', 'info');
+  parent.postMessage({
+    pluginMessage: {
+      type: 'convert',
+      settings: {
+        compName: document.getElementById('compName').value || 'Figma Import',
+        fps: parseInt(document.getElementById('fps').value, 10) || 30,
+        duration: parseFloat(document.getElementById('duration').value) || 5,
+        scale: parseFloat(document.getElementById('scale').value) || 1
+      }
+    }
+  }, '*');
+};
+
+document.getElementById('cancel').onclick = () => {
+  parent.postMessage({ pluginMessage: { type: 'close' } }, '*');
+};
+
+window.onmessage = (event) => {
+  const msg = event.data && event.data.pluginMessage;
+  if (!msg) return;
+
+  if (msg.type === 'done') {
+    setStatus('Exported ' + msg.stats + ' node(s). Downloading ' + msg.name + '.jsx', 'success');
+    download(msg.name + '.jsx', msg.jsx);
+  } else if (msg.type === 'error') {
+    setStatus('Error: ' + msg.message, 'error');
+  }
+};
+
+function download(filename, content) {
+  const blob = new Blob([content], { type: 'application/javascript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+</script>
+</body>
+</html>
